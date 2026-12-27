@@ -1,0 +1,34 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--c-black);
+  color: var(--c-white);
+  overflow: hidden;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--stage-padding);
+}
+
+.dial-canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  border: var(--border-chunky) solid var(--c-dark);
+  outline: var(--border-chunky) solid var(--c-indigo);
+  box-shadow: var(--border-chunky) var(--border-chunky) 0 0 var(--c-dark);
+}

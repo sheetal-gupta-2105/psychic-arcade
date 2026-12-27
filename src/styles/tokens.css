@@ -1,0 +1,15 @@
+:root {
+  /* 8-color arcade palette (RULES.md 7.1) */
+  --c-indigo: #5003c0;
+  --c-magenta: #ab03a9;
+  --c-pink: #ff467a;
+  --c-yellow: #ffd51e;
+  --c-green: #2ee66b;
+  --c-black: #0d0221;
+  --c-white: #fff4e0;
+  --c-dark: #2a0a5e;
+
+  /* Chunky pixel border & spacing */
+  --border-chunky: 4px;
+  --stage-padding: 8px;
+}

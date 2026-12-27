@@ -1,0 +1,80 @@
+import { CANVAS, DIAL, PALETTE } from '../constants.js';
+
+/**
+ * Convert a dial angle (0 = far left, 90 = straight up, 180 = far right)
+ * and radius into rounded logical canvas pixel coordinates.
+ * Reusable for both dial markers and the needle.
+ */
+export function angleToPixel(angleDeg, radius, cx = DIAL.CENTER_X, cy = DIAL.CENTER_Y) {
+  const rad = (angleDeg * Math.PI) / 180;
+  return {
+    x: Math.round(cx - Math.cos(rad) * radius),
+    y: Math.round(cy - Math.sin(rad) * radius),
+  };
+}
+
+/**
+ * Map the angular distance from the target to its palette color.
+ * Bands are naturally clamped to [0, 180] because only pixels inside
+ * the upper semicircle are tested.
+ */
+function getBandColor(angleDeg, targetAngle) {
+  const diff = Math.abs(angleDeg - targetAngle);
+  if (diff <= DIAL.BAND_4_HALF_DEG) return PALETTE.YELLOW;
+  if (diff <= DIAL.BAND_3_HALF_DEG) return PALETTE.PINK;
+  if (diff <= DIAL.BAND_2_HALF_DEG) return PALETTE.MAGENTA;
+  return PALETTE.DARK;
+}
+
+/**
+ * Render the static pixel-stepped semicircle dial and scoring bands
+ * onto the 320x180 canvas without anti-aliased strokes.
+ */
+export function renderDial(ctx, targetAngle) {
+  ctx.fillStyle = PALETTE.INDIGO;
+  ctx.fillRect(0, 0, CANVAS.WIDTH, CANVAS.HEIGHT);
+
+  const cx = DIAL.CENTER_X;
+  const cy = DIAL.CENTER_Y;
+  const outerR = DIAL.RADIUS;
+  const innerR = outerR - DIAL.BORDER_THICKNESS;
+  const outerRSq = outerR * outerR;
+  const innerRSq = innerR * innerR;
+
+  for (let py = cy - outerR; py <= cy; py += 1) {
+    // Canvas Y grows downward, so dy is positive upward from the dial base.
+    const dy = cy - py;
+    let runStart = null;
+    let runColor = null;
+
+    for (let px = cx - outerR; px <= cx + outerR; px += 1) {
+      const dx = px - cx;
+      const distSq = dx * dx + dy * dy;
+
+      let color = null;
+      if (distSq <= outerRSq) {
+        if (distSq > innerRSq || dy < DIAL.BORDER_THICKNESS) {
+          color = PALETTE.BLACK;
+        } else {
+          // -dx maps far left (dx < 0) to 0 deg and far right (dx > 0) to 180 deg.
+          const angleDeg = (Math.atan2(dy, -dx) * 180) / Math.PI;
+          color = getBandColor(angleDeg, targetAngle);
+        }
+      }
+
+      if (color === runColor) continue;
+
+      if (runColor !== null) {
+        ctx.fillStyle = runColor;
+        ctx.fillRect(runStart, py, px - runStart, 1);
+      }
+      runStart = px;
+      runColor = color;
+    }
+
+    if (runColor !== null) {
+      ctx.fillStyle = runColor;
+      ctx.fillRect(runStart, py, cx + outerR + 1 - runStart, 1);
+    }
+  }
+}
