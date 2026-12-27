@@ -19,16 +19,33 @@ body {
   width: 100%;
   height: 100%;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: var(--stage-padding);
   padding: var(--stage-padding);
 }
 
 .dial-canvas {
   display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   border: var(--border-chunky) solid var(--c-dark);
   outline: var(--border-chunky) solid var(--c-indigo);
   box-shadow: var(--border-chunky) var(--border-chunky) 0 0 var(--c-dark);
+}
+
+.dial-canvas:focus-visible {
+  outline: var(--border-chunky) solid var(--c-yellow);
+}
+
+/* TEMP: remove before release */
+.debug-angle {
+  margin: 0;
+  font-family: monospace;
+  font-size: 14px;
+  color: var(--c-white);
 }

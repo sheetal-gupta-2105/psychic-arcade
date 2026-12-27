@@ -78,3 +78,81 @@ export function renderDial(ctx, targetAngle) {
     }
   }
 }
+
+/**
+ * Compute integer pixel coordinates along a line using Bresenham's algorithm
+ * so the needle renders with crisp stepped pixels and no anti-aliasing.
+ */
+function traceLinePixels(x0, y0, x1, y1) {
+  const points = [];
+  let x = x0;
+  let y = y0;
+  const dx = Math.abs(x1 - x0);
+  const dy = Math.abs(y1 - y0);
+  const stepX = x0 < x1 ? 1 : -1;
+  const stepY = y0 < y1 ? 1 : -1;
+  let err = dx - dy;
+
+  while (true) {
+    points.push({ x, y });
+    if (x === x1 && y === y1) break;
+    const err2 = err * 2;
+    if (err2 > -dy) {
+      err -= dy;
+      x += stepX;
+    }
+    if (err2 < dx) {
+      err += dx;
+      y += stepY;
+    }
+  }
+
+  return points;
+}
+
+function drawPixelDisc(ctx, cx, cy, radius, color) {
+  const rSq = radius * radius;
+  ctx.fillStyle = color;
+  for (let py = cy - radius; py <= cy + radius; py += 1) {
+    const dy = py - cy;
+    let runStart = null;
+    for (let px = cx - radius; px <= cx + radius; px += 1) {
+      const dx = px - cx;
+      const inside = dx * dx + dy * dy <= rSq;
+      if (inside && runStart === null) {
+        runStart = px;
+      } else if (!inside && runStart !== null) {
+        ctx.fillRect(runStart, py, px - runStart, 1);
+        runStart = null;
+      }
+    }
+    if (runStart !== null) {
+      ctx.fillRect(runStart, py, cx + radius + 1 - runStart, 1);
+    }
+  }
+}
+
+/**
+ * Render the pixel-stepped needle in off-white with a near-black outline.
+ * Uses a 2px core so it remains clearly legible at 1x mobile scale.
+ */
+export function renderNeedle(ctx, angleDeg) {
+  const cx = DIAL.CENTER_X;
+  const cy = DIAL.CENTER_Y;
+  const tip = angleToPixel(angleDeg, DIAL.NEEDLE_LENGTH, cx, cy);
+  const points = traceLinePixels(cx, cy, tip.x, tip.y);
+
+  // Pass 1: near-black 1px outline around a 2x2 core (4x4 stamp).
+  ctx.fillStyle = PALETTE.BLACK;
+  for (let i = 0; i < points.length; i += 1) {
+    ctx.fillRect(points[i].x - 1, points[i].y - 1, 4, 4);
+  }
+  drawPixelDisc(ctx, cx, cy, DIAL.NEEDLE_PIVOT_RADIUS, PALETTE.BLACK);
+
+  // Pass 2: off-white 2x2 pixel-stepped core and inner pivot hub.
+  ctx.fillStyle = PALETTE.WHITE;
+  for (let i = 0; i < points.length; i += 1) {
+    ctx.fillRect(points[i].x, points[i].y, 2, 2);
+  }
+  drawPixelDisc(ctx, cx, cy, DIAL.NEEDLE_PIVOT_RADIUS - 2, PALETTE.WHITE);
+}
